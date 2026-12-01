@@ -23,7 +23,7 @@ var QUESTOES = (function () {
     tempo_casa: ['Menos de 3 meses', 'De 3 meses a 1 ano', 'De 1 a 2 anos', 'Mais de 2 anos'],
     exclusivo: ['Só com a Imediato', 'Também com outras empresas'],
     /* Ficha, exatamente como em findings.md (inclusive maiúsculas e minúsculas) */
-    dificuldades: ['Rotas/frequência', 'remuneração', 'pagamento/espelho', 'apoio', 'descarregamento', 'horário', 'pessoas', 'outro'],
+    dificuldades: ['rotas/frequência', 'remuneração', 'pagamento/espelho', 'apoio', 'descarregamento', 'horário', 'pessoas', 'outro'],
     /* v2.2, exatamente como em questoes.js */
     intencao: ['Com certeza continuarei', 'Provavelmente continuarei', 'Ainda não sei',
                'Provavelmente não continuarei', 'Com certeza não continuarei'],
