@@ -100,8 +100,10 @@ noscript p{padding:24px;font-size:16px}
   'use strict';
   var Q = QUESTOES, C = CONFIG, T = Q.textos, L = Q.listas;
   /* Prefixo pres_ em TODAS as chaves: o site da pesquisa (pm_v22_estado, pm_enviado) está no mesmo domínio e não pode ser tocado. */
-  var K_RASC = 'pres_rascunho', K_FILA = 'pres_fila', K_ENV = 'pres_enviadas';
   var TESTE = !(C.FORM_RESPONSE_URL && C.ENTRY_PAYLOAD) || /(^|[#&])teste(\b|$)/.test(location.hash);
+  /* Modo teste tem chaves próprias (pres_teste_*): nunca lê nem esvazia a fila real, e o modo real nunca lê a de teste. */
+  var PFX = TESTE ? 'pres_teste_' : 'pres_';
+  var K_RASC = PFX + 'rascunho', K_FILA = PFX + 'fila', K_ENV = PFX + 'enviadas';
   var PLACA_RE = new RegExp(Q.placaRegex);
   var corpo = document.getElementById('corpo'), elPend = document.getElementById('pend'), elErros = document.getElementById('erros'),
       elToast = document.getElementById('toast'), btnSalvar = document.getElementById('salvar'), btnEnviar = document.getElementById('enviar');
@@ -266,7 +268,11 @@ noscript p{padding:24px;font-size:16px}
     mostrarErros(e);
     if (e.length) { var s = document.getElementById('q-' + e[0].q); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); return; }
     travaSalvar = agora;
-    var p = montar(S), fila = ler(K_FILA, []);
+    /* duas abas podem ter carregado o mesmo rascunho: se o id já foi usado (fila ou enviadas), troca por um novo */
+    var fila = ler(K_FILA, []);
+    function usado(x) { return x.id === S.id; }
+    if (fila.some(usado) || ler(K_ENV, []).some(usado)) S.id = uuid();
+    var p = montar(S);
     fila.push({ id: p.id_resposta, criado: p.criado_em, payload: p });
     gravar(K_FILA, fila);
     ultimoPayload = p; window.__ultimoPayload = p;
@@ -293,7 +299,7 @@ noscript p{padding:24px;font-size:16px}
     var e = fila[0];
     var tarefa = TESTE ? new Promise(function (res) { res(window.__envioTeste ? window.__envioTeste(e.payload) : undefined); }) : postar(e.payload);
     tarefa.then(function () {
-      gravar(K_FILA, ler(K_FILA, []).filter(function (x) { return x.id !== e.id; }));
+      gravar(K_FILA, ler(K_FILA, []).filter(function (x) { return !(x.id === e.id && x.criado === e.criado); }));
       guardarEnviada(e);
       contar(); passo(manual);
     }, function () {
