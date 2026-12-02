@@ -16,7 +16,7 @@
    Cuidado: mudar o TEXTO de uma opção muda o que chega na planilha.
    ============================================================================ */
 var QUESTOES = (function () {
-  var VERSAO = 'presencial-v1';
+  var VERSAO = 'presencial-v2';
 
   var LISTAS = {
     /* v2.2, exatamente como em questoes.js */
@@ -59,7 +59,7 @@ var QUESTOES = (function () {
   };
 
   return {
-    versao: VERSAO, textos: TEXTOS,
+    versao: VERSAO, versoesAceitas: ['presencial-v1', 'presencial-v2'], textos: TEXTOS,
     listas: LISTAS,
     intencaoRisco: INTENCAO_RISCO, intencaoFirme: INTENCAO_FIRME,
     EXCLUSIVO_OUTRAS: EXCLUSIVO_OUTRAS, DIFICULDADE_OUTRO: DIFICULDADE_OUTRO,
