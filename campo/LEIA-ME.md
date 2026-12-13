@@ -8,7 +8,7 @@ O horário vale o do servidor do Google (a página corrige o relógio do celular
 
 ## Ligar (uma vez)
 1. Siga os passos do topo de `campo_api.gs` (Apps Script na conta do Júlio): `iniciar`, `criarUsuario` para cada motorista e implantar como App da Web.
-2. Cole o endereço `/exec` em `campo/config.js` (`API_URL`) e publique. Enquanto estiver vazio, a página funciona em modo teste e não envia nada (também com `#teste` no fim do link).
+2. Cole o endereço `/exec` em `campo/config.js` (`API_URL`) e publique. Enquanto estiver vazio, a página funciona em modo teste (com aviso em todas as telas) e não envia nada.
 3. Compartilhe a planilha "Torre C&A · Respostas do campo" como Leitor com a conta de serviço da Torre e coloque o ID dela no segredo `[campo]` da Torre.
 
 ## Segurança

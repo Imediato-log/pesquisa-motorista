@@ -7,6 +7,7 @@
  *  1. script.google.com > Novo projeto > cole este arquivo.
  *  2. Execute a função  iniciar  (autorize o Drive e a Planilha). Ela cria a pasta, a planilha e a chave secreta. Veja o resultado em "Execuções" / Registro.
  *  3. Para cada motorista: troque USUARIO e SENHA dentro de  criarUsuario , execute, e depois APAGUE a senha do código.
+ *     NUNCA crie uma versão/implantação com a senha escrita no código.
  *  4. Implantar > Nova implantação > App da Web > Executar como: Eu > Quem tem acesso: Qualquer pessoa. Copie o endereço /exec para campo/config.js.
  *  5. Compartilhe a planilha "Torre C&A · Respostas do campo" como Leitor com a conta de serviço da Torre.
  * Mudou o código? Implantar > Gerenciar implantações > editar > Nova versão.
@@ -40,7 +41,7 @@ function iniciar() {
 /** Edite USUARIO e SENHA, execute, e depois apague a senha daqui. Rode de novo para trocar a senha. */
 function criarUsuario() {
   var USUARIO = 'm01', SENHA = 'TROQUE-AQUI';
-  if (!/^[a-z0-9._-]{2,20}$/.test(USUARIO) || SENHA.length < 6 || SENHA === 'TROQUE-AQUI') throw new Error('Defina USUARIO (a-z, 0-9) e uma SENHA de 6+ caracteres.');
+  if (!/^[a-z0-9._-]{2,20}$/.test(USUARIO) || SENHA.length < 8 || SENHA === 'TROQUE-AQUI') throw new Error('Defina USUARIO (a-z, 0-9) e uma SENHA de 8+ caracteres.');
   var p = props(), u = JSON.parse(p.getProperty('USUARIOS') || '{}');
   var sal = Utilities.getUuid().slice(0, 8);
   u[USUARIO] = sal + ':' + sha(sal + SENHA);
@@ -64,7 +65,9 @@ function validar(token) {
     var msg = Utilities.newBlob(Utilities.base64DecodeWebSafe(partes[0])).getDataAsString();
     if (assinar(msg.split('|')[0], msg.split('|')[1]) !== token) return null;
     if (Number(msg.split('|')[1]) < Date.now()) return null;
-    return msg.split('|')[0];
+    var usuario = msg.split('|')[0];
+    if (!JSON.parse(props().getProperty('USUARIOS') || '{}')[usuario]) return null;   // usuário removido: a sessão cai na hora
+    return usuario;
   } catch (e) { return null; }
 }
 
@@ -93,9 +96,17 @@ function enviar(p, usuario) {
   var lat = Number(p.latitude), lon = Number(p.longitude), prec = Number(p.precisao_m);
   if (!momento || !/^\d{6,12}$/.test(idv)) return {ok: false, erro: 'dados'};
   if (momento === 'Liberação' && !lacre) return {ok: false, erro: 'lacre'};
-  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return {ok: false, erro: 'local'};
+  if (p.latitude === '' || p.longitude === '' || p.latitude == null || p.longitude == null || !isFinite(lat) || !isFinite(lon) ||
+      Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return {ok: false, erro: 'local'};
+  var cache = CacheService.getScriptCache(), chaveLimite = 'n_' + usuario;
+  if (Number(cache.get(chaveLimite) || 0) >= 30) return {ok: false, erro: 'limite'};   // no máximo 30 envios por hora por usuário
+  if (String(p.foto || '').length > MAX_FOTO * 1.4) return {ok: false, erro: 'foto'};
   var bytes = Utilities.base64Decode(String(p.foto || ''));
   if (bytes.length < 1000 || bytes.length > MAX_FOTO || !assinaturaImagem(bytes)) return {ok: false, erro: 'foto'};
+  cache.put(chaveLimite, String(Number(cache.get(chaveLimite) || 0) + 1), 3600);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return {ok: false, erro: 'ocupado'};   // antes de criar a foto: não sobra arquivo sem linha
+  try {
   var agora = new Date();
   var carimbo = Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss');
   var nome = (momento === 'Liberação' ? 'lacre' : 'doca') + '_' + idv + '_' + Utilities.formatDate(agora, 'America/Sao_Paulo', 'yyyyMMdd-HHmmss') + '.jpg';
@@ -104,8 +115,6 @@ function enviar(p, usuario) {
   var desvio = cliente ? Math.round((cliente - agora.getTime()) / 1000) : '';
   var link = 'https://drive.google.com/file/d/' + arq.getId() + '/view';
   var mapa = 'https://maps.google.com/?q=' + lat + ',' + lon;
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
     SpreadsheetApp.openById(props().getProperty('PLANILHA_ID')).getSheetByName('Respostas')
       .appendRow([carimbo, usuario, momento, idv, lacre, link, lat, lon, isFinite(prec) ? Math.round(prec) : '', cliente ? Utilities.formatDate(new Date(cliente), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss') : '', desvio, mapa]);
   } finally { lock.releaseLock(); }

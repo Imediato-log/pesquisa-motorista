@@ -51,6 +51,7 @@ input:focus{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--
 <div class="app">
   <header class="top"><b>imediato<i>.</i> campo</b><span id="quem"></span><button id="sair" class="hide" type="button">Sair</button></header>
   <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div>
+  <p id="aviso" class="info hide" style="border-radius:0;text-align:center">Modo teste: nada é enviado.</p>
   <main id="tela" aria-live="polite"></main>
 </div>
 <script src="config.js"></script>
@@ -58,7 +59,7 @@ input:focus{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--
 (function () {
   'use strict';
   var URL_API = (window.CAMPO_CONFIG && CAMPO_CONFIG.API_URL) || '';
-  var TESTE = !URL_API || location.hash === '#teste';
+  var TESTE = !URL_API;   // sem endereço do script: modo teste (nunca por link)
   var TZ = 'America/Sao_Paulo', KEY = 'campo_sessao';
   var S = { token: '', usuario: '', desvio: 0, momento: '', stream: null, foto: null, geo: null, enviando: false };
   var $t = document.getElementById('tela');
@@ -79,6 +80,7 @@ input:focus{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--
   function parar() { if (S.stream) { S.stream.getTracks().forEach(function (t) { t.stop(); }); S.stream = null; } }
   function topo() {
     document.getElementById('quem').textContent = S.usuario ? S.usuario : '';
+    document.getElementById('aviso').classList.toggle('hide', !TESTE);
     document.getElementById('sair').classList.toggle('hide', !S.usuario);
   }
   function tela(html, titulo) {
@@ -90,8 +92,7 @@ input:focus{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--
 
   /* ---------- entrada ---------- */
   function telaLogin(erro) {
-    tela((TESTE ? '<p class="info">Modo teste: nada é enviado.</p>' : '') +
-      (erro ? '<p class="err" role="alert">' + esc(erro) + '</p>' : '') +
+    tela((erro ? '<p class="err" role="alert">' + esc(erro) + '</p>' : '') +
       '<div><label for="u">Usuário</label><input id="u" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div>' +
       '<div><label for="s">Senha</label><input id="s" type="password" autocomplete="current-password"></div>' +
       '<button id="ent" class="btn p" type="button">Entrar</button>', 'Entrar');
@@ -212,7 +213,7 @@ input:focus{outline:3px solid var(--blue);outline-offset:1px;border-color:var(--
   function carregarOCR() {
     if (window.Tesseract) return Promise.resolve();
     return new Promise(function (ok, no) {
-      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
     });
   }
   function lerLacre(canvas) {
